@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLACK CITY RP</title>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial;background:#8bb4d0}
+#hud{position:absolute;top:10px;left:10px;background:#17232dee;color:white;padding:13px;border-radius:12px;z-index:2;line-height:1.6}
+#controls{position:absolute;bottom:20px;width:100%;display:flex;justify-content:space-between;padding:0 12px;box-sizing:border-box}
+button{background:#17232ddd;color:white;border:1px solid white;border-radius:15px;width:60px;height:60px;font-size:23px}
+</style>
+</head>
+<body>
+<div id="hud">
+<b>BLACK CITY RP</b><br>
+Арзамас<br>
+Владелец: Ты 👑<br>
+Баланс: 1 000 000 ₽<br>
+<span id="speed">Скорость: 0 км/ч</span>
+</div>
+<div id="controls">
+<div><button id="left">←</button><button id="right">→</button></div>
+<div><button id="brake">▼</button><button id="gas">▲</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fc6df);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x65705c,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-30,60,25);
+scene.add(sun);
+function mat(c){return new THREE.MeshStandardMaterial({color:c})}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0x66865b));
+ground.rotation.x=-Math.PI/2;
+scene.add(ground);
+function road(x,z,w,d){
+let r=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat(0x343a40));
+r.position.set(x,0,z);scene.add(r);
+}
+road(0,0,180,13);
+road(0,0,13,180);
+road(0,45,180,10);
+road(-45,0,10,180);
+const colors=[0xc9b99c,0xb7c5c7,0xd5c8b3,0x9cae9f];
+for(let x=-70;x<=70;x+=24){
+for(let z=-70;z<=70;z+=24){
+if(Math.abs(x)<12||Math.abs(z)<12)continue;
+let h=9+Math.random()*10;
+let b=new THREE.Mesh(new THREE.BoxGeometry(12,h,12),mat(colors[Math.floor(Math.random()*4)]));
+b.position.set(x,h/2,z);scene.add(b);
+}}
+const car=new THREE.Group();
+scene.add(car);
+let body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.7,4),mat(0x174b85));
+body.position.y=.8;car.add(body);
+let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,1.9),mat(0x9bb7c8));
+cabin.position.set(0,1.5,-.25);car.add(cabin);
+for(let x of [-1.1,1.1]){
+for(let z of [-1.25,1.25]){
+let t=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.28,14),mat(0x222222));
+t.rotation.z=Math.PI/2;t.position.set(x,.42,z);car.add(t);
+}}
+car.position.set(0,0,8);
+let speed=0;
+let keys={};
+function control(id,key){
+let b=document.getElementById(id);
+b.onpointerdown=e=>{e.preventDefault();keys[key]=true};
+b.onpointerup=()=>keys[key]=false;
+b.onpointerleave=()=>keys[key]=false;
+b.onpointercancel=()=>keys[key]=false;
+}
+control("gas","gas");
+control("brake","brake");
+control("left","left");
+control("right","right");
+let last=performance.now();
+function animate(now){
+requestAnimationFrame(animate);
+let dt=Math.min((now-last)/1000,.04);last=now;
+if(keys.gas)speed=Math.min(speed+13*dt,27);
+else if(keys.brake)speed=Math.max(speed-24*dt,-7);
+else speed*=.985;
+let turn=(keys.left?1:0)-(keys.right?1:0);
+if(Math.abs(speed)>.4)car.rotation.y+=turn*dt*1.6*Math.sign(speed);
+car.position.x+=Math.sin(car.rotation.y)*speed*dt;
+car.position.z+=Math.cos(car.rotation.y)*speed*dt;
+camera.position.lerp(new THREE.Vector3(
+car.position.x-Math.sin(car.rotation.y)*10,
+6,
+car.position.z-Math.cos(car.rotation.y)*10),.09);
+camera.lookAt(car.position.x,1,car.position.z);
+document.getElementById("speed").textContent="Скорость: "+Math.round(Math.abs(speed)*4)+" км/ч";
+renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+window.onresize=()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+};
+</script>
+</body>
+</html>
